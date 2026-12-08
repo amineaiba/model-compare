@@ -106,6 +106,17 @@ def test_cluster_all_models(moons):
     assert dbscan["n_clusters"] == 2
     assert sum(kmeans["sizes"].values()) == 300
     assert body["best"] in {"kmeans", "agnes", "dbscan"}
+    # DBSCAN finds the two true moons, K-Means cuts them badly.
+    assert dbscan["ari"] > 0.9 > kmeans["ari"]
+
+
+def test_cluster_without_target_has_no_ari(moons):
+    res = client.post(
+        "/api/cluster",
+        json={"dataset": {**moons, "target": None}, "algorithms": [{"name": "kmeans"}]},
+    )
+    assert res.status_code == 200
+    assert res.json()["results"][0]["ari"] is None
 
 
 def test_cluster_one_cluster_has_no_scores(moons):

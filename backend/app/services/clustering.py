@@ -6,7 +6,12 @@ from scipy.cluster.hierarchy import dendrogram as scipy_dendrogram
 from scipy.cluster.hierarchy import linkage
 from sklearn.cluster import DBSCAN, AgglomerativeClustering, KMeans
 from sklearn.decomposition import PCA
-from sklearn.metrics import calinski_harabasz_score, davies_bouldin_score, silhouette_score
+from sklearn.metrics import (
+    adjusted_rand_score,
+    calinski_harabasz_score,
+    davies_bouldin_score,
+    silhouette_score,
+)
 
 from app.errors import DataError
 from app.schemas import (
@@ -43,7 +48,7 @@ def _metrics(x: np.ndarray, labels: np.ndarray) -> tuple[float | None, float | N
 
 
 def cluster(req: ClusterRequest) -> ClusterResponse:
-    x, features, _ = prepare(req.dataset, req.scale)
+    x, features, target = prepare(req.dataset, req.scale)
     pca = PCA(n_components=min(3, x.shape[1]), random_state=42).fit(x)
     points = pca.transform(x)
 
@@ -58,6 +63,11 @@ def cluster(req: ClusterRequest) -> ClusterResponse:
         train_ms = (time.perf_counter() - start) * 1000
 
         silhouette, davies_bouldin, calinski = _metrics(x, labels)
+        # ARI compares the clusters with the left-out column (the true classes), when there is one.
+        ari = None
+        if target is not None and target.notna().any():
+            known = target.notna().to_numpy()
+            ari = float(adjusted_rand_score(target[known].astype(str), labels[known]))
         centroids = None
         if hasattr(model, "cluster_centers_"):
             centroids = pca.transform(model.cluster_centers_).tolist()
@@ -72,6 +82,7 @@ def cluster(req: ClusterRequest) -> ClusterResponse:
                 silhouette=silhouette,
                 davies_bouldin=davies_bouldin,
                 calinski_harabasz=calinski,
+                ari=ari,
                 centroids=centroids,
                 train_ms=train_ms,
             )

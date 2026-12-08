@@ -70,6 +70,7 @@ class ClusterResult(BaseModel):
     silhouette: float | None
     davies_bouldin: float | None
     calinski_harabasz: float | None
+    ari: float | None
     centroids: list[list[float]] | None
     train_ms: float
 
