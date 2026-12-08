@@ -1,0 +1,178 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+client = TestClient(app)
+
+
+@pytest.fixture(scope="module")
+def iris() -> dict:
+    return client.get("/api/datasets/iris").json()
+
+
+@pytest.fixture(scope="module")
+def moons() -> dict:
+    return client.get("/api/datasets/moons").json()
+
+
+def test_list_datasets():
+    res = client.get("/api/datasets")
+    assert res.status_code == 200
+    ids = {d["id"] for d in res.json()}
+    assert ids == {"iris", "wine", "breast_cancer", "moons"}
+
+
+def test_get_dataset(iris):
+    assert iris["target"] == "target"
+    assert len(iris["rows"]) == 150
+    assert len(iris["columns"]) == 5
+
+
+def test_unknown_dataset_uses_error_shape():
+    res = client.get("/api/datasets/nope")
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "bad_data"
+
+
+def test_classify_all_models(iris):
+    res = client.post(
+        "/api/classify",
+        json={
+            "dataset": iris,
+            "algorithms": [
+                {"name": "knn", "params": {"n_neighbors": 5}},
+                {"name": "decision_tree", "params": {"max_depth": 3}},
+                {"name": "naive_bayes"},
+            ],
+        },
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["n_test"] == 45
+    assert body["labels"] == ["setosa", "versicolor", "virginica"]
+    assert body["best"] in {"knn", "decision_tree", "naive_bayes"}
+    for r in body["results"]:
+        assert r["accuracy"] > 0.85
+        assert sum(map(sum, r["confusion_matrix"])) == 45
+
+
+def test_classify_bad_param_is_400(iris):
+    res = client.post(
+        "/api/classify",
+        json={"dataset": iris, "algorithms": [{"name": "knn", "params": {"n_neighbors": 0}}]},
+    )
+    assert res.status_code == 400
+
+
+def test_classify_unknown_algorithm_is_400(iris):
+    res = client.post("/api/classify", json={"dataset": iris, "algorithms": [{"name": "svm"}]})
+    assert res.status_code == 400
+    assert "Unknown algorithm" in res.json()["error"]["message"]
+
+
+def test_classify_needs_target(iris):
+    res = client.post(
+        "/api/classify",
+        json={"dataset": {**iris, "target": None}, "algorithms": [{"name": "knn"}]},
+    )
+    assert res.status_code == 400
+
+
+def test_invalid_request_uses_error_shape(iris):
+    res = client.post("/api/classify", json={"dataset": iris, "algorithms": [], "test_size": 0.9})
+    assert res.status_code == 422
+    assert res.json()["error"]["code"] == "invalid_request"
+
+
+def test_cluster_all_models(moons):
+    res = client.post(
+        "/api/cluster",
+        json={
+            "dataset": moons,
+            "algorithms": [
+                {"name": "kmeans", "params": {"n_clusters": 2}},
+                {"name": "agnes", "params": {"n_clusters": 2, "linkage": "single"}},
+                {"name": "dbscan", "params": {"eps": 0.3, "min_samples": 5}},
+            ],
+        },
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert len(body["points"]) == 300
+    kmeans, agnes, dbscan = body["results"]
+    assert kmeans["centroids"] is not None and len(kmeans["centroids"]) == 2
+    assert agnes["centroids"] is None
+    assert dbscan["n_clusters"] == 2
+    assert sum(kmeans["sizes"].values()) == 300
+    assert body["best"] in {"kmeans", "agnes", "dbscan"}
+
+
+def test_cluster_one_cluster_has_no_scores(moons):
+    res = client.post(
+        "/api/cluster",
+        json={"dataset": moons, "algorithms": [{"name": "dbscan", "params": {"eps": 50}}]},
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["results"][0]["silhouette"] is None
+    assert body["best"] is None
+
+
+def test_elbow(iris):
+    res = client.post("/api/cluster/elbow", json={"dataset": iris, "k_max": 6})
+    assert res.status_code == 200
+    points = res.json()
+    assert [p["k"] for p in points] == [1, 2, 3, 4, 5, 6]
+    assert points[0]["silhouette"] is None
+    inertias = [p["inertia"] for p in points]
+    assert inertias == sorted(inertias, reverse=True)
+
+
+def test_dendrogram(iris):
+    res = client.post("/api/cluster/dendrogram", json={"dataset": iris, "linkage": "ward"})
+    assert res.status_code == 200
+    body = res.json()
+    assert len(body["leaves"]) == 30
+    assert len(body["icoord"]) == len(body["dcoord"]) == 29
+
+
+def test_upload_csv_with_semicolons_and_missing_values():
+    lines = ["a;b;label"] + [
+        f"{i};{'?' if i == 3 else i * 2};{'x' if i % 2 else 'y'}" for i in range(20)
+    ]
+    res = client.post(
+        "/api/datasets/upload", files={"file": ("data.csv", "\n".join(lines), "text/csv")}
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["columns"] == ["a", "b", "label"]
+    assert body["target"] == "label"
+    assert body["rows"][3][1] is None
+
+
+def test_upload_arff():
+    rows = "\n".join(f"{i}.0,{i % 3}.5,{'yes' if i % 2 else 'no'}" for i in range(12))
+    text = (
+        "@relation t\n@attribute f1 numeric\n@attribute f2 numeric\n"
+        "@attribute class {yes,no}\n@data\n" + rows
+    )
+    res = client.post("/api/datasets/upload", files={"file": ("t.arff", text, "text/plain")})
+    assert res.status_code == 200
+    body = res.json()
+    assert body["name"] == "t"
+    assert body["rows"][1][2] == "yes"
+
+
+def test_upload_too_small_is_400():
+    res = client.post("/api/datasets/upload", files={"file": ("x.csv", "a,b\n1,2", "text/csv")})
+    assert res.status_code == 400
+
+
+def test_uploaded_data_runs_end_to_end():
+    lines = ["f1,f2,cls"] + [f"{i},{i % 5},{'a' if i < 15 else 'b'}" for i in range(30)]
+    data = client.post(
+        "/api/datasets/upload", files={"file": ("d.csv", "\n".join(lines), "text/csv")}
+    ).json()
+    res = client.post("/api/classify", json={"dataset": data, "algorithms": [{"name": "knn"}]})
+    assert res.status_code == 200
