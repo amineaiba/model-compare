@@ -38,7 +38,7 @@ export function DataPreview({ dataset, groups, groupName }: {
 
   const stats = [
     { label: 'Rows', value: dataset.rows.length },
-    { label: 'Numeric features', value: numericCols.length },
+    { label: 'Features', value: dataset.columns.length - (dataset.target ? 1 : 0) },
     { label: classes !== null ? 'Classes' : 'Target', value: classes ?? '—' },
     { label: 'Missing values', value: missing },
   ]

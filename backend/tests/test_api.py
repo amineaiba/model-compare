@@ -187,3 +187,24 @@ def test_uploaded_data_runs_end_to_end():
     ).json()
     res = client.post("/api/classify", json={"dataset": data, "algorithms": [{"name": "knn"}]})
     assert res.status_code == 200
+
+
+def test_text_columns_are_one_hot_encoded():
+    colors = ["red", "green", "blue"]
+    rows = [[colors[i % 3], f"id{i}", i % 2, "yes" if i % 3 == 0 else "no"] for i in range(30)]
+    data = {"columns": ["color", "name", "size", "label"], "rows": rows, "target": "label"}
+    res = client.post(
+        "/api/classify", json={"dataset": data, "algorithms": [{"name": "decision_tree"}]}
+    )
+    assert res.status_code == 200
+    body = res.json()
+    # "name" has 30 different values, so it is dropped. "color" becomes 3 columns.
+    assert body["features"] == ["size", "color=blue", "color=green", "color=red"]
+    assert body["results"][0]["accuracy"] == 1.0
+
+
+def test_no_usable_feature_is_400():
+    rows = [[f"id{i}", "a" if i % 2 else "b"] for i in range(30)]
+    data = {"columns": ["name", "label"], "rows": rows, "target": "label"}
+    res = client.post("/api/classify", json={"dataset": data, "algorithms": [{"name": "knn"}]})
+    assert res.status_code == 400

@@ -12,6 +12,7 @@ from app.schemas import Dataset, DatasetInfo
 # shortcut: hard row cap keeps AGNES and silhouette (O(n^2)) fast; raise it with sampling if needed.
 MAX_ROWS = 3000
 MAX_COLUMNS = 60
+MAX_CATEGORIES = 20
 
 BUILTIN = {
     "iris": ("Iris", "150 flowers, 4 measures, 3 species.", lambda: skd.load_iris(as_frame=True)),
@@ -112,9 +113,26 @@ def prepare(dataset: Dataset, scale: bool) -> tuple[np.ndarray, list[str], pd.Se
             raise DataError(f"Target column '{dataset.target}' does not exist.")
         target = frame.pop(dataset.target)
 
-    features = frame.apply(pd.to_numeric, errors="coerce").dropna(axis=1, how="all")
+    numeric, categorical = {}, []
+    for col in frame.columns:
+        values = frame[col]
+        as_number = pd.to_numeric(values, errors="coerce")
+        present = values.notna().sum()
+        if present == 0:
+            continue
+        if as_number.notna().sum() >= 0.8 * present:
+            numeric[col] = as_number
+        elif values.nunique() <= MAX_CATEGORIES:
+            categorical.append(col)
+        # Other text columns (ids, names) carry no signal and are dropped.
+
+    features = pd.DataFrame(numeric, index=frame.index)
+    if categorical:
+        # One-hot: each category becomes a 0/1 column, like "color=red".
+        dummies = pd.get_dummies(frame[categorical].astype("string"), prefix_sep="=", dtype=float)
+        features = pd.concat([features, dummies], axis=1)
     if features.shape[1] == 0:
-        raise DataError("No numeric feature columns found.")
+        raise DataError("No usable feature columns found.")
     features = features.fillna(features.mean())
     x = features.to_numpy(dtype=float)
     if scale:
