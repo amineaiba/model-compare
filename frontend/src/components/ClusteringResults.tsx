@@ -73,8 +73,11 @@ export function ClusteringResults({ data, elbow, dendrogram, dendrogramLinkage }
 
       <Card title="Comparison">
         <MetricTable rows={data.results} columns={hasAri ? columns : columns.filter((c) => c.key !== 'ari')} best={data.best} />
+        {data.results.some((r) => r.n_noise > 0) && (
+          <p className="mt-3 text-xs text-muted">DBSCAN scores are computed without the noise points.</p>
+        )}
         {hasAri && (
-          <p className="mt-3 text-xs text-muted">
+          <p className="mt-1 text-xs text-muted">
             ARI compares the clusters with the column you left out (the true classes): 1 is a perfect match, 0 is random. The best model is chosen by silhouette, because real data has no true classes.
           </p>
         )}
