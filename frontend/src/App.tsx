@@ -37,6 +37,18 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const runId = useRef(0)
   const theme = useTheme()
+  const panels = useRef<HTMLDivElement>(null)
+  const [moreBelow, setMoreBelow] = useState(false)
+  // Fade the bottom of the panels only while there is more to scroll.
+  const checkMore = () => {
+    const el = panels.current
+    if (el) setMoreBelow(el.scrollHeight - el.scrollTop - el.clientHeight > 4)
+  }
+  useEffect(() => {
+    checkMore()
+    window.addEventListener('resize', checkMore)
+    return () => window.removeEventListener('resize', checkMore)
+  })
 
   const clearResults = () => {
     runId.current++
@@ -172,7 +184,8 @@ export default function App() {
       <main className="mx-auto grid max-w-[1440px] gap-5 px-4 py-5 md:px-6 lg:grid-cols-[340px_minmax(0,1fr)]">
         <aside className="flex flex-col gap-3 lg:sticky lg:top-[88px] lg:max-h-[calc(100dvh-104px)]">
           {/* The panels scroll; the Compare button sits under them and never covers a setting. */}
-          <div className="space-y-4 lg:-mr-2 lg:min-h-0 lg:overflow-y-auto lg:pr-2">
+          <div className="relative lg:flex lg:min-h-0 lg:flex-col">
+          <div ref={panels} onScroll={checkMore} className="space-y-4 lg:-mr-2 lg:min-h-0 lg:overflow-y-auto lg:pr-2">
           <DataPanel
             mode={mode}
             builtins={builtins}
@@ -203,6 +216,11 @@ export default function App() {
               </label>
             </div>
           </Card>
+          </div>
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-x-0 bottom-0 hidden h-12 bg-gradient-to-t from-canvas to-transparent transition-opacity duration-200 lg:block ${moreBelow ? 'opacity-100' : 'opacity-0'}`}
+          />
           </div>
 
           <div className="shrink-0">
