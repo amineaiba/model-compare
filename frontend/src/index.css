@@ -1,19 +1,36 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: 'Fira Sans', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'Fira Code', ui-monospace, monospace;
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
-  --color-ink: #0f172a;
-  --color-muted: #64748b;
-  --color-line: #e2e8f0;
+  /* Warm "lab notebook" neutrals, one indigo accent, amber only for the winner. */
+  --color-ink: #16181d;
+  --color-ink-soft: #3f4249;
+  --color-muted: #6b6f76;
+  --color-line: #e6e3dc;
+  --color-line-strong: #d4d0c6;
   --color-surface: #ffffff;
-  --color-canvas: #f8fafc;
-  --color-primary: #1d4ed8;
-  --color-primary-soft: #eff6ff;
+  --color-canvas: #f6f5f1;
+  --color-sunk: #efede8;
+  --color-primary: #4338ca;
+  --color-primary-hover: #3730a3;
+  --color-primary-soft: #eef0ff;
   --color-best: #b45309;
-  --color-best-soft: #fffbeb;
+  --color-best-soft: #fdf6e7;
   --color-danger: #b91c1c;
+
+  --animate-grow: grow 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-rise: rise 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
 }
 
 body {
@@ -22,7 +39,7 @@ body {
 
 /* Native range input, styled to match the theme. */
 input[type='range'] {
-  @apply h-1.5 w-full cursor-pointer appearance-none rounded-full bg-line;
+  @apply h-1 w-full cursor-pointer appearance-none rounded-full bg-line;
   accent-color: var(--color-primary);
 }
 input[type='range']::-webkit-slider-thumb {

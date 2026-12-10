@@ -5,7 +5,8 @@ import { ClassificationResults } from './components/ClassificationResults'
 import { ClusteringResults } from './components/ClusteringResults'
 import { DataPanel } from './components/DataPanel'
 import { DataPreview } from './components/DataPreview'
-import { Card, ErrorBox, Range, Segmented, Spinner } from './components/ui'
+import { PendingHero } from './components/common'
+import { Card, ErrorBox, Range, Spinner } from './components/ui'
 import { ALGORITHMS, defaultParams, type Mode } from './lib/algorithms'
 
 const initialAlgos = () =>
@@ -115,29 +116,39 @@ export default function App() {
 
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-10 border-b border-line bg-surface/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-6">
+      <header className="z-10 bg-ink text-white lg:sticky lg:top-0">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 md:px-6">
           <div className="flex items-center gap-3">
             <img src="/favicon.svg" alt="" className="size-8" />
             <div>
-              <h1 className="text-base font-semibold leading-tight">model-compare</h1>
-              <p className="text-xs text-muted">Run several models on the same data and see which one wins.</p>
+              <h1 className="font-mono text-[15px] font-semibold leading-tight tracking-tight">model-compare</h1>
+              <p className="text-xs text-white/60">Same data, several models, one winner.</p>
             </div>
           </div>
-          <Segmented
-            label="Task"
-            value={mode}
-            onChange={switchMode}
-            options={[
-              { value: 'classification', label: 'Classification' },
-              { value: 'clustering', label: 'Clustering' },
-            ]}
-          />
+          <div role="tablist" aria-label="Task" className="flex rounded-lg bg-white/10 p-0.5">
+            {([
+              ['classification', 'Classification', 'supervised'],
+              ['clustering', 'Clustering', 'unsupervised'],
+            ] as const).map(([value, label, hint]) => (
+              <button
+                key={value}
+                role="tab"
+                aria-selected={mode === value}
+                onClick={() => switchMode(value)}
+                className={`min-h-10 cursor-pointer rounded-md px-3.5 text-left transition-colors duration-200 ${
+                  mode === value ? 'bg-white text-ink' : 'text-white/70 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <span className="block text-[13px] font-semibold leading-tight">{label}</span>
+                <span className={`block font-mono text-[10px] leading-tight ${mode === value ? 'text-muted' : 'text-white/50'}`}>{hint}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </header>
 
       <main className="mx-auto grid max-w-[1440px] gap-5 px-4 py-5 md:px-6 lg:grid-cols-[340px_minmax(0,1fr)]">
-        <aside className="space-y-4 lg:sticky lg:top-[81px] lg:max-h-[calc(100dvh-97px)] lg:overflow-y-auto lg:pb-2">
+        <aside className="space-y-4 lg:sticky lg:top-[80px] lg:max-h-[calc(100dvh-96px)] lg:overflow-y-auto lg:pb-2">
           <DataPanel
             mode={mode}
             builtins={builtins}
@@ -154,7 +165,7 @@ export default function App() {
 
           <AlgorithmPanel specs={specs} state={algos} onChange={(id, next) => setAlgos((a) => ({ ...a, [id]: next }))} />
 
-          <Card title="3. Settings">
+          <Card title="Settings" step="03">
             <div className="space-y-4">
               {mode === 'classification' && (
                 <Range id="test-size" label="Test set size" value={testSize} min={0.1} max={0.5} step={0.05} onChange={setTestSize} />
@@ -169,22 +180,32 @@ export default function App() {
             </div>
           </Card>
 
-          <div className="sticky bottom-0 bg-canvas pb-1 pt-2">
-          <button
-            type="button"
-            onClick={run}
-            disabled={!canRun}
-            className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-white shadow-sm transition-colors duration-200 hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-300"
-          >
-            {running && <Spinner />}
-            {running ? 'Running…' : `Compare ${chosen.length} model${chosen.length === 1 ? '' : 's'}`}
-          </button>
-          {chosen.length === 0 && <p className="mt-2 text-center text-xs text-muted">Pick at least one algorithm.</p>}
+          <div className="sticky bottom-0 bg-gradient-to-t from-canvas from-70% pb-1 pt-4">
+            <button
+              type="button"
+              onClick={run}
+              disabled={!canRun}
+              className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] bg-primary px-5 text-sm font-semibold text-white shadow-[0_6px_16px_-6px_rgba(67,56,202,0.6)] transition-colors duration-200 hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-line-strong disabled:shadow-none"
+            >
+              <span className="flex items-center gap-2">
+                {running && <Spinner />}
+                {running ? 'Running…' : `Compare ${chosen.length} model${chosen.length === 1 ? '' : 's'}`}
+              </span>
+              {!running && (
+                <svg aria-hidden="true" viewBox="0 0 20 20" className="size-4 fill-current">
+                  <path d="M4 10h10.2l-3.6-3.6L12 5l6 5-6 5-1.4-1.4 3.6-3.6H4z" />
+                </svg>
+              )}
+            </button>
           </div>
         </aside>
 
         <div className="min-w-0 space-y-5" aria-live="polite">
           {error && <ErrorBox message={error} />}
+
+          {!hasResult && dataset && (
+            <PendingHero names={chosen.map((c) => c.name)} metric={mode === 'classification' ? 'F1 score' : 'silhouette'} running={running} />
+          )}
 
           {mode === 'classification' && classify && <ClassificationResults key={JSON.stringify(classify.results.map((r) => r.name))} data={classify} />}
           {mode === 'clustering' && cluster && (
@@ -195,12 +216,6 @@ export default function App() {
               dendrogram={cluster.dendrogram}
               dendrogramLinkage={cluster.linkage}
             />
-          )}
-
-          {!hasResult && dataset && (
-            <div className="rounded-xl border border-dashed border-slate-300 px-5 py-4 text-sm text-muted">
-              Pick your algorithms on the left, then press <span className="font-medium text-ink">Compare</span>. The results show up here.
-            </div>
           )}
 
           {dataset && <DataPreview key={`${dataset.name}-${dataset.target}`} dataset={dataset} groups={groups} groupName={groupName} />}

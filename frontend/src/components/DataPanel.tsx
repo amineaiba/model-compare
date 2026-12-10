@@ -20,7 +20,7 @@ export function DataPanel({ mode, builtins, sourceId, dataset, loading, onPick, 
   ]
 
   return (
-    <Card title="1. Data" action={loading ? <Spinner /> : null}>
+    <Card title="Data" step="01" action={loading ? <Spinner /> : null}>
       <fieldset>
         <legend className="sr-only">Built-in datasets</legend>
         <div className="grid grid-cols-2 gap-2">
@@ -34,7 +34,7 @@ export function DataPanel({ mode, builtins, sourceId, dataset, loading, onPick, 
                 title={d.description}
                 onClick={() => onPick(d.id)}
                 className={`cursor-pointer rounded-lg border px-3 py-2 text-left transition-colors duration-200 ${
-                  active ? 'border-primary bg-primary-soft' : 'border-line hover:border-slate-300'
+                  active ? 'border-primary bg-primary-soft ring-1 ring-primary' : 'border-line hover:border-line-strong hover:bg-canvas'
                 }`}
               >
                 <span className={`block text-sm font-medium ${active ? 'text-primary' : ''}`}>{d.name}</span>
@@ -63,7 +63,7 @@ export function DataPanel({ mode, builtins, sourceId, dataset, loading, onPick, 
         type="button"
         onClick={() => fileInput.current?.click()}
         className={`mt-2 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed text-sm transition-colors duration-200 ${
-          sourceId === 'upload' ? 'border-primary bg-primary-soft text-primary' : 'border-slate-300 text-muted hover:border-primary hover:text-primary'
+          sourceId === 'upload' ? 'border-primary bg-primary-soft text-primary' : 'border-line-strong text-muted hover:border-primary hover:text-primary'
         }`}
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

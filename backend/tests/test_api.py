@@ -138,6 +138,20 @@ def test_kmedoids_bad_k_is_400(iris):
     assert res.status_code == 400
 
 
+def test_mostly_noise_cannot_win(iris):
+    # On Iris with eps=0.3, DBSCAN marks most points as noise. Its silhouette on the rest is high.
+    res = client.post(
+        "/api/cluster",
+        json={
+            "dataset": iris,
+            "algorithms": [{"name": "kmeans"}, {"name": "dbscan", "params": {"eps": 0.3}}],
+        },
+    )
+    kmeans, dbscan = res.json()["results"]
+    assert dbscan["n_noise"] > 75 and dbscan["silhouette"] > kmeans["silhouette"]
+    assert res.json()["best"] == "kmeans"
+
+
 def test_cluster_without_target_has_no_ari(moons):
     res = client.post(
         "/api/cluster",

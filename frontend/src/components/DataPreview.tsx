@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { Dataset } from '../api'
 import { NOISE_COLOR, colorFor } from '../lib/algorithms'
 import { Chart } from './Chart'
-import { Card, Select } from './ui'
+import { Card, SectionLabel, Select } from './ui'
 
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 
@@ -36,26 +36,33 @@ export function DataPreview({ dataset, groups, groupName }: {
     }))
   }, [dataset, groups, col])
 
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
   const stats = [
-    { label: 'Rows', value: dataset.rows.length },
-    { label: 'Features', value: dataset.columns.length - (dataset.target ? 1 : 0) },
-    { label: classes !== null ? 'Classes' : 'Target', value: classes ?? '—' },
-    { label: 'Missing values', value: missing },
+    plural(dataset.rows.length, 'row'),
+    plural(dataset.columns.length - (dataset.target ? 1 : 0), 'feature'),
+    classes !== null ? plural(classes, 'class').replace('classs', 'classes') : 'no target',
+    `${missing} missing`,
   ]
 
   return (
-    <div className="space-y-5">
-      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {stats.map((s) => (
-          <div key={s.label} className="rounded-xl border border-line bg-surface px-4 py-3">
-            <dt className="text-xs text-muted">{s.label}</dt>
-            <dd className="mt-1 font-mono text-2xl tabular-nums">{s.value}</dd>
-          </div>
-        ))}
-      </dl>
+    <div className="space-y-3">
+      <SectionLabel
+        aside={
+          <p className="font-mono text-xs text-ink-soft">
+            {stats.map((s, i) => (
+              <span key={s}>
+                {i > 0 && <span className="px-1.5 text-line-strong">·</span>}
+                {s}
+              </span>
+            ))}
+          </p>
+        }
+      >
+        Data · {dataset.name}
+      </SectionLabel>
 
       <div className="grid gap-5 xl:grid-cols-5">
-        <Card title={`Preview: ${dataset.name}`} className="xl:col-span-3">
+        <Card title="First rows" className="xl:col-span-3">
           <div className="-m-5 max-h-[340px] overflow-auto">
             <table className="w-full text-sm">
               <thead className="sticky top-0 bg-surface">
@@ -71,8 +78,8 @@ export function DataPreview({ dataset, groups, groupName }: {
                 {dataset.rows.slice(0, 12).map((r, i) => (
                   <tr key={i} className="border-b border-line last:border-0">
                     {r.map((v, j) => (
-                      <td key={j} className="whitespace-nowrap px-4 py-1.5 font-mono text-xs tabular-nums text-slate-600">
-                        {v === null ? <span className="text-slate-300">null</span> : isNumber(v) ? +v.toFixed(3) : v}
+                      <td key={j} className="whitespace-nowrap px-4 py-1.5 font-mono text-xs tabular-nums text-ink-soft">
+                        {v === null ? <span className="text-line-strong">null</span> : isNumber(v) ? +v.toFixed(3) : v}
                       </td>
                     ))}
                   </tr>

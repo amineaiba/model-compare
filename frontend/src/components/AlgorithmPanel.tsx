@@ -13,12 +13,12 @@ export function AlgorithmPanel({ specs, state, onChange }: {
   onChange: (id: string, next: AlgoState) => void
 }) {
   return (
-    <Card title="2. Algorithms">
-      <ul className="space-y-3">
+    <Card title="Algorithms" step="02">
+      <ul className="space-y-2">
         {specs.map((spec) => {
           const s = state[spec.id]
           return (
-            <li key={spec.id} className={`rounded-lg border p-3 transition-colors duration-200 ${s.enabled ? 'border-line' : 'border-line bg-canvas'}`}>
+            <li key={spec.id} className={`rounded-lg border p-3 transition-colors duration-200 ${s.enabled ? 'border-line' : 'border-dashed border-line bg-canvas opacity-75'}`}>
               <label className="flex cursor-pointer items-start gap-3">
                 <input
                   type="checkbox"
@@ -27,7 +27,10 @@ export function AlgorithmPanel({ specs, state, onChange }: {
                   className="mt-0.5 size-4 cursor-pointer accent-primary"
                 />
                 <span>
-                  <span className="block text-sm font-medium">{spec.label}</span>
+                  <span className="flex items-center gap-2 text-sm font-medium">
+                    <span aria-hidden="true" className="size-2.5 shrink-0 rounded-sm" style={{ background: spec.color }} />
+                    {spec.label}
+                  </span>
                   <span className="block text-xs text-muted">{spec.description}</span>
                 </span>
               </label>

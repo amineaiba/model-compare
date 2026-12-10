@@ -91,7 +91,8 @@ def cluster(req: ClusterRequest) -> ClusterResponse:
             )
         )
 
-    scored = [r for r in results if r.silhouette is not None]
+    # A model that calls most points noise is scored on a few points only, so it cannot win.
+    scored = [r for r in results if r.silhouette is not None and r.n_noise <= len(x) / 2]
     best = max(scored, key=lambda r: r.silhouette).name if scored else None
     return ClusterResponse(
         features=features,

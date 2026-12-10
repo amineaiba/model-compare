@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import type { ClassifyResponse, ClassifyResult } from '../api'
-import { algoSpec, colorFor } from '../lib/algorithms'
+import { algoSpec } from '../lib/algorithms'
 import { Chart } from './Chart'
-import { MetricTable, Winner, type Column } from './common'
-import { Card, Segmented } from './ui'
+import { MetricTable, ResultsHero, type Column } from './common'
+import { Card, SectionLabel, Segmented } from './ui'
 
 const METRICS = [
   { key: 'accuracy', label: 'Accuracy' },
@@ -19,35 +19,34 @@ const columns: Column<ClassifyResult>[] = [
 
 export function ClassificationResults({ data }: { data: ClassifyResponse }) {
   const [matrixFor, setMatrixFor] = useState(data.best)
-  const best = data.results.find((r) => r.name === data.best)!
-  const shown = data.results.find((r) => r.name === matrixFor) ?? best
+  const shown = data.results.find((r) => r.name === matrixFor) ?? data.results[0]
   // Zoom the bars on the useful range, so small gaps between models are visible.
   const lowest = Math.min(...data.results.flatMap((r) => METRICS.map((m) => r[m.key])))
   const yMin = Math.max(0, Math.floor((lowest - 0.1) * 10) / 10)
 
   return (
     <div className="space-y-5">
-      <Winner
-        id={data.best}
+      <ResultsHero
+        context={`Classification · ranked by F1 · ${data.n_train} train / ${data.n_test} test rows`}
         metric="F1 score (macro)"
-        value={best.f1}
-        note={`Trained on ${data.n_train} rows, tested on ${data.n_test} rows. Accuracy ${(best.accuracy * 100).toFixed(1)}%.`}
-      />
-
-      <Card title="Comparison">
+        best={data.best}
+        rows={data.results.map((r) => ({ name: r.name, params: r.params, value: r.f1, detail: `accuracy ${(r.accuracy * 100).toFixed(1)}%` }))}
+      >
         <MetricTable rows={data.results} columns={columns} best={data.best} />
-      </Card>
+      </ResultsHero>
+
+      <SectionLabel>Charts</SectionLabel>
 
       <div className="grid gap-5 xl:grid-cols-2">
         <Card title="Metrics by model">
           <Chart
             label="Grouped bar chart of accuracy, precision, recall and F1 for each model"
-            data={data.results.map((r, i) => ({
+            data={data.results.map((r) => ({
               type: 'bar',
               name: algoSpec(r.name).short,
               x: METRICS.map((m) => m.label),
               y: METRICS.map((m) => r[m.key]),
-              marker: { color: colorFor(i) },
+              marker: { color: algoSpec(r.name).color },
               hovertemplate: '%{x}: %{y:.3f}<extra>%{fullData.name}</extra>',
             }))}
             layout={{ barmode: 'group', yaxis: { range: [yMin, 1.01], tickformat: '.0%' } }}
@@ -73,7 +72,7 @@ export function ClassificationResults({ data }: { data: ClassifyResponse }) {
                 z: shown.confusion_matrix,
                 x: data.labels,
                 y: data.labels,
-                colorscale: [[0, '#f8fafc'], [1, '#1d4ed8']],
+                colorscale: [[0, '#f6f5f1'], [1, '#4338ca']],
                 showscale: false,
                 text: shown.confusion_matrix,
                 texttemplate: '%{text}',

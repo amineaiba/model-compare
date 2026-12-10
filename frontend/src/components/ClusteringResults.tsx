@@ -2,8 +2,8 @@ import { useState } from 'react'
 import type { ClusterResponse, ClusterResult, DendrogramResponse, ElbowPoint } from '../api'
 import { NOISE_COLOR, algoSpec, colorFor } from '../lib/algorithms'
 import { Chart } from './Chart'
-import { MetricTable, Winner, type Column } from './common'
-import { Card, Segmented, Spinner } from './ui'
+import { MetricTable, ResultsHero, type Column } from './common'
+import { Card, SectionLabel, Segmented, Spinner } from './ui'
 
 const columns: Column<ClusterResult>[] = [
   { key: 'k', label: 'Clusters', value: (r) => r.n_clusters, better: null, digits: 0 },
@@ -40,8 +40,8 @@ function scatterTraces(data: ClusterResponse, result: ClusterResult, is3d: boole
       x: c.map((p) => p[0]),
       y: c.map((p) => p[1]),
       ...(is3d ? { z: c.map((p) => p[2]) } : {}),
-      marker: { symbol: is3d ? 'diamond' : 'x', size: is3d ? 7 : 14, color: '#0f172a', line: { width: 2, color: '#fff' } },
-      hovertemplate: 'Centroid<extra></extra>',
+      marker: { symbol: is3d ? 'diamond' : 'x', size: is3d ? 7 : 14, color: '#16181d', line: { width: 2, color: '#fff' } },
+      hovertemplate: `${result.name === 'kmedoids' ? 'Medoid' : 'Centroid'}<extra></extra>`,
     })
   }
   return traces
@@ -56,7 +56,6 @@ export function ClusteringResults({ data, elbow, dendrogram, dendrogramLinkage }
   const [shownId, setShownId] = useState(data.best ?? data.results[0].name)
   const [view, setView] = useState<'2d' | '3d'>('2d')
   const shown = data.results.find((r) => r.name === shownId) ?? data.results[0]
-  const best = data.results.find((r) => r.name === data.best)
   const has3d = data.points[0]?.length >= 3
   const hasAri = data.results.some((r) => r.ari !== null)
   const is3d = view === '3d' && has3d
@@ -64,24 +63,31 @@ export function ClusteringResults({ data, elbow, dendrogram, dendrogramLinkage }
 
   return (
     <div className="space-y-5">
-      <Winner
-        id={data.best}
-        metric="Silhouette score"
-        value={best?.silhouette ?? null}
-        note={best ? `${best.n_clusters} clusters found. Silhouette goes from -1 to 1, higher means better separated groups.` : ''}
-      />
-
-      <Card title="Comparison">
+      <ResultsHero
+        context={`Clustering · ranked by silhouette · ${data.points.length} points`}
+        metric="Silhouette score (−1 to 1)"
+        best={data.best}
+        rows={data.results.map((r) => ({
+          name: r.name,
+          params: r.params,
+          value: r.silhouette,
+          detail: [`${r.n_clusters} clusters`, r.n_noise ? `${r.n_noise} noise` : '', r.ari !== null ? `ARI ${r.ari.toFixed(2)}` : ''].filter(Boolean).join(' · '),
+        }))}
+        footer={
+          <>
+            {data.results.some((r) => r.n_noise > 0) && <p>DBSCAN scores are computed without the noise points. A model that marks more than half of the points as noise cannot win.</p>}
+            {hasAri && (
+              <p>
+                ARI compares the clusters with the column you left out (the true classes): 1 is a perfect match, 0 is random. The winner is chosen by silhouette, because real data has no true classes.
+              </p>
+            )}
+          </>
+        }
+      >
         <MetricTable rows={data.results} columns={hasAri ? columns : columns.filter((c) => c.key !== 'ari')} best={data.best} />
-        {data.results.some((r) => r.n_noise > 0) && (
-          <p className="mt-3 text-xs text-muted">DBSCAN scores are computed without the noise points.</p>
-        )}
-        {hasAri && (
-          <p className="mt-1 text-xs text-muted">
-            ARI compares the clusters with the column you left out (the true classes): 1 is a perfect match, 0 is random. The best model is chosen by silhouette, because real data has no true classes.
-          </p>
-        )}
-      </Card>
+      </ResultsHero>
+
+      <SectionLabel>Charts</SectionLabel>
 
       <Card
         title="Clusters"
@@ -127,7 +133,7 @@ export function ClusteringResults({ data, elbow, dendrogram, dendrogramLinkage }
                   name: 'Inertia',
                   x: elbow.map((p) => p.k),
                   y: elbow.map((p) => p.inertia),
-                  line: { color: '#1d4ed8', width: 2 },
+                  line: { color: '#4338ca', width: 2 },
                   hovertemplate: 'k=%{x}<br>Inertia %{y:.1f}<extra></extra>',
                 },
                 {
@@ -137,7 +143,7 @@ export function ClusteringResults({ data, elbow, dendrogram, dendrogramLinkage }
                   x: elbow.filter((p) => p.silhouette !== null).map((p) => p.k),
                   y: elbow.filter((p) => p.silhouette !== null).map((p) => p.silhouette),
                   yaxis: 'y2',
-                  line: { color: '#d97706', width: 2, dash: 'dot' },
+                  line: { color: '#b45309', width: 2, dash: 'dot' },
                   hovertemplate: 'k=%{x}<br>Silhouette %{y:.3f}<extra></extra>',
                 },
               ]}
@@ -162,7 +168,7 @@ export function ClusteringResults({ data, elbow, dendrogram, dendrogramLinkage }
                 mode: 'lines',
                 x: xs,
                 y: dendrogram.dcoord[i],
-                line: { color: '#1d4ed8', width: 1.5 },
+                line: { color: '#4338ca', width: 1.5 },
                 hoverinfo: 'skip',
                 showlegend: false,
               }))}

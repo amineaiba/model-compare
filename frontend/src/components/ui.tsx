@@ -1,16 +1,21 @@
 import type { ReactNode } from 'react'
 
-export function Card({ title, action, children, className = '' }: {
+export function Card({ title, step, action, children, className = '' }: {
   title?: string
+  /** Small step number shown before the title, like "01". */
+  step?: string
   action?: ReactNode
   children: ReactNode
   className?: string
 }) {
   return (
-    <section className={`min-w-0 rounded-xl border border-line bg-surface ${className}`}>
+    <section className={`min-w-0 rounded-[10px] border border-line bg-surface shadow-[0_1px_2px_rgba(22,24,29,0.04)] ${className}`}>
       {title && (
-        <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
-          <h2 className="text-sm font-semibold">{title}</h2>
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
+          <h2 className="flex items-baseline gap-2 text-sm font-semibold">
+            {step && <span className="font-mono text-[11px] font-medium text-muted">{step}</span>}
+            {title}
+          </h2>
           {action}
         </header>
       )}
@@ -40,7 +45,7 @@ export function Select({ id, value, options, onChange, disabled }: {
       value={value}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value)}
-      className="h-9 w-full cursor-pointer rounded-lg border border-line bg-surface px-2.5 text-sm transition-colors hover:border-slate-300 disabled:cursor-not-allowed disabled:opacity-50"
+      className="h-9 w-full cursor-pointer rounded-lg border border-line bg-surface px-2.5 text-sm transition-colors hover:border-line-strong disabled:cursor-not-allowed disabled:opacity-50"
     >
       {options.map((o) => (
         <option key={o.value} value={o.value}>
@@ -91,15 +96,15 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
   label: string
 }) {
   return (
-    <div role="tablist" aria-label={label} className="inline-flex max-w-full flex-wrap rounded-lg bg-slate-100 p-1">
+    <div role="tablist" aria-label={label} className="inline-flex max-w-full flex-wrap rounded-lg bg-sunk p-0.5">
       {options.map((o) => (
         <button
           key={o.value}
           role="tab"
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`min-h-9 cursor-pointer rounded-md px-3.5 text-sm font-medium transition-colors duration-200 ${
-            value === o.value ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'
+          className={`min-h-8 cursor-pointer rounded-md px-3 text-[13px] font-medium transition-colors duration-200 ${
+            value === o.value ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(22,24,29,0.12)]' : 'text-muted hover:text-ink'
           }`}
         >
           {o.label}
@@ -111,7 +116,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
 
 export function BestBadge() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-best-soft px-2 py-0.5 text-xs font-semibold text-best ring-1 ring-amber-200">
+    <span className="inline-flex items-center gap-1 rounded-full bg-best-soft px-2 py-0.5 text-xs font-semibold text-best ring-1 ring-best/25">
       <svg aria-hidden="true" viewBox="0 0 20 20" className="size-3 fill-current">
         <path d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.8l-5.2 2.8 1-5.8L1.5 7.7l5.9-.9L10 1.5z" />
       </svg>
@@ -133,6 +138,16 @@ export function ErrorBox({ message }: { message: string }) {
   return (
     <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger">
       {message}
+    </div>
+  )
+}
+
+/** Small uppercase label that opens a group of cards. */
+export function SectionLabel({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1 pt-3">
+      <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{children}</h2>
+      {aside}
     </div>
   )
 }

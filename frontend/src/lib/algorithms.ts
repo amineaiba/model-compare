@@ -11,6 +11,8 @@ export interface AlgoSpec {
   label: string
   short: string
   description: string
+  /** Identity color, the same in the sidebar, the ranking and the charts. */
+  color: string
   params: ParamSpec[]
 }
 
@@ -21,6 +23,7 @@ export const ALGORITHMS: Record<Mode, AlgoSpec[]> = {
       label: 'K-Nearest Neighbors',
       short: 'KNN',
       description: 'Votes with the k closest training points.',
+      color: '#4338ca',
       params: [
         { key: 'n_neighbors', label: 'Neighbors (k)', kind: 'range', min: 1, max: 25, step: 1, default: 5 },
         { key: 'weights', label: 'Weights', kind: 'select', options: ['uniform', 'distance'], default: 'uniform' },
@@ -31,6 +34,7 @@ export const ALGORITHMS: Record<Mode, AlgoSpec[]> = {
       label: 'Naive Bayes',
       short: 'Bayes',
       description: 'Uses probabilities, one feature at a time.',
+      color: '#0f766e',
       params: [],
     },
   ],
@@ -40,6 +44,7 @@ export const ALGORITHMS: Record<Mode, AlgoSpec[]> = {
       label: 'K-Means',
       short: 'K-Means',
       description: 'Moves k centers until each point is near one.',
+      color: '#4338ca',
       params: [{ key: 'n_clusters', label: 'Clusters (k)', kind: 'range', min: 2, max: 10, step: 1, default: 3 }],
     },
     {
@@ -47,6 +52,7 @@ export const ALGORITHMS: Record<Mode, AlgoSpec[]> = {
       label: 'K-Medoids',
       short: 'K-Medoids',
       description: 'Like K-Means, but each center is a real point.',
+      color: '#7c3aed',
       params: [{ key: 'n_clusters', label: 'Clusters (k)', kind: 'range', min: 2, max: 10, step: 1, default: 3 }],
     },
     {
@@ -54,6 +60,7 @@ export const ALGORITHMS: Record<Mode, AlgoSpec[]> = {
       label: 'AGNES (hierarchical)',
       short: 'AGNES',
       description: 'Merges the two closest groups, again and again.',
+      color: '#0f766e',
       params: [
         { key: 'n_clusters', label: 'Clusters (k)', kind: 'range', min: 2, max: 10, step: 1, default: 3 },
         { key: 'linkage', label: 'Linkage', kind: 'select', options: ['ward', 'complete', 'average', 'single'], default: 'ward' },
@@ -64,6 +71,7 @@ export const ALGORITHMS: Record<Mode, AlgoSpec[]> = {
       label: 'DIANA (hierarchical)',
       short: 'DIANA',
       description: 'Starts with one group and splits it, again and again.',
+      color: '#0369a1',
       params: [{ key: 'n_clusters', label: 'Clusters (k)', kind: 'range', min: 2, max: 10, step: 1, default: 3 }],
     },
     {
@@ -71,6 +79,7 @@ export const ALGORITHMS: Record<Mode, AlgoSpec[]> = {
       label: 'DBSCAN',
       short: 'DBSCAN',
       description: 'Finds dense areas. Points alone become noise.',
+      color: '#be123c',
       params: [
         { key: 'eps', label: 'Radius (eps)', kind: 'range', min: 0.05, max: 3, step: 0.05, default: 0.3 },
         { key: 'min_samples', label: 'Min points', kind: 'range', min: 2, max: 20, step: 1, default: 5 },
