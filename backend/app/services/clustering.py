@@ -25,10 +25,13 @@ from app.schemas import (
 )
 from app.services.classification import build_model
 from app.services.datasets import prepare
+from app.services.medoids_diana import Diana, KMedoids
 
 MODELS = {
     "kmeans": lambda **p: KMeans(random_state=42, n_init="auto", **p),
+    "kmedoids": KMedoids,
     "agnes": AgglomerativeClustering,
+    "diana": Diana,
     "dbscan": DBSCAN,
 }
 

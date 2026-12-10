@@ -5,7 +5,6 @@ from sklearn.metrics import accuracy_score, confusion_matrix, precision_recall_f
 from sklearn.model_selection import train_test_split
 from sklearn.naive_bayes import GaussianNB
 from sklearn.neighbors import KNeighborsClassifier
-from sklearn.tree import DecisionTreeClassifier
 
 from app.errors import DataError
 from app.schemas import ClassifyRequest, ClassifyResponse, ClassifyResult
@@ -13,7 +12,6 @@ from app.services.datasets import prepare
 
 MODELS = {
     "knn": KNeighborsClassifier,
-    "decision_tree": lambda **p: DecisionTreeClassifier(random_state=42, **p),
     "naive_bayes": GaussianNB,
 }
 
@@ -23,7 +21,7 @@ def build_model(models: dict, name: str, params: dict):
         raise DataError(f"Unknown algorithm '{name}'. Choose from: {', '.join(models)}.")
     try:
         return models[name](**params)
-    except TypeError as exc:
+    except (TypeError, ValueError) as exc:
         raise DataError(f"Bad parameter for {name}: {exc}") from exc
 
 

@@ -36,7 +36,7 @@ function scatterTraces(data: ClusterResponse, result: ClusterResult, is3d: boole
     traces.push({
       type: is3d ? 'scatter3d' : 'scatter',
       mode: 'markers',
-      name: 'Centroids',
+      name: result.name === 'kmedoids' ? 'Medoids' : 'Centroids',
       x: c.map((p) => p[0]),
       y: c.map((p) => p[1]),
       ...(is3d ? { z: c.map((p) => p[2]) } : {}),

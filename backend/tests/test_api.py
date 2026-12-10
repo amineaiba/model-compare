@@ -42,7 +42,6 @@ def test_classify_all_models(iris):
             "dataset": iris,
             "algorithms": [
                 {"name": "knn", "params": {"n_neighbors": 5}},
-                {"name": "decision_tree", "params": {"max_depth": 3}},
                 {"name": "naive_bayes"},
             ],
         },
@@ -51,7 +50,7 @@ def test_classify_all_models(iris):
     body = res.json()
     assert body["n_test"] == 45
     assert body["labels"] == ["setosa", "versicolor", "virginica"]
-    assert body["best"] in {"knn", "decision_tree", "naive_bayes"}
+    assert body["best"] in {"knn", "naive_bayes"}
     for r in body["results"]:
         assert r["accuracy"] > 0.85
         assert sum(map(sum, r["confusion_matrix"])) == 45
@@ -108,6 +107,35 @@ def test_cluster_all_models(moons):
     assert body["best"] in {"kmeans", "agnes", "dbscan"}
     # DBSCAN finds the two true moons, K-Means cuts them badly.
     assert dbscan["ari"] > 0.9 > kmeans["ari"]
+
+
+def test_kmedoids_and_diana(iris):
+    res = client.post(
+        "/api/cluster",
+        json={
+            "dataset": iris,
+            "algorithms": [
+                {"name": "kmedoids", "params": {"n_clusters": 3}},
+                {"name": "diana", "params": {"n_clusters": 3}},
+            ],
+        },
+    )
+    assert res.status_code == 200
+    kmedoids, diana = res.json()["results"]
+    for r in (kmedoids, diana):
+        assert r["n_clusters"] == 3 and sum(r["sizes"].values()) == 150
+        assert r["ari"] > 0.4  # close to the 3 real species
+    # Medoids are real points, so they are drawn like K-Means centers.
+    assert len(kmedoids["centroids"]) == 3
+    assert diana["centroids"] is None
+
+
+def test_kmedoids_bad_k_is_400(iris):
+    res = client.post(
+        "/api/cluster",
+        json={"dataset": iris, "algorithms": [{"name": "kmedoids", "params": {"n_clusters": 1}}]},
+    )
+    assert res.status_code == 400
 
 
 def test_cluster_without_target_has_no_ari(moons):
@@ -193,9 +221,7 @@ def test_text_columns_are_one_hot_encoded():
     colors = ["red", "green", "blue"]
     rows = [[colors[i % 3], f"id{i}", i % 2, "yes" if i % 3 == 0 else "no"] for i in range(30)]
     data = {"columns": ["color", "name", "size", "label"], "rows": rows, "target": "label"}
-    res = client.post(
-        "/api/classify", json={"dataset": data, "algorithms": [{"name": "decision_tree"}]}
-    )
+    res = client.post("/api/classify", json={"dataset": data, "algorithms": [{"name": "knn"}]})
     assert res.status_code == 200
     body = res.json()
     # "name" has 30 different values, so it is dropped. "color" becomes 3 columns.

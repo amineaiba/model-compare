@@ -27,16 +27,6 @@ export const ALGORITHMS: Record<Mode, AlgoSpec[]> = {
       ],
     },
     {
-      id: 'decision_tree',
-      label: 'Decision Tree',
-      short: 'Tree',
-      description: 'Splits the data with simple yes/no rules.',
-      params: [
-        { key: 'max_depth', label: 'Max depth', kind: 'range', min: 1, max: 15, step: 1, default: 5 },
-        { key: 'criterion', label: 'Criterion', kind: 'select', options: ['gini', 'entropy'], default: 'gini' },
-      ],
-    },
-    {
       id: 'naive_bayes',
       label: 'Naive Bayes',
       short: 'Bayes',
@@ -53,6 +43,13 @@ export const ALGORITHMS: Record<Mode, AlgoSpec[]> = {
       params: [{ key: 'n_clusters', label: 'Clusters (k)', kind: 'range', min: 2, max: 10, step: 1, default: 3 }],
     },
     {
+      id: 'kmedoids',
+      label: 'K-Medoids',
+      short: 'K-Medoids',
+      description: 'Like K-Means, but each center is a real point.',
+      params: [{ key: 'n_clusters', label: 'Clusters (k)', kind: 'range', min: 2, max: 10, step: 1, default: 3 }],
+    },
+    {
       id: 'agnes',
       label: 'AGNES (hierarchical)',
       short: 'AGNES',
@@ -61,6 +58,13 @@ export const ALGORITHMS: Record<Mode, AlgoSpec[]> = {
         { key: 'n_clusters', label: 'Clusters (k)', kind: 'range', min: 2, max: 10, step: 1, default: 3 },
         { key: 'linkage', label: 'Linkage', kind: 'select', options: ['ward', 'complete', 'average', 'single'], default: 'ward' },
       ],
+    },
+    {
+      id: 'diana',
+      label: 'DIANA (hierarchical)',
+      short: 'DIANA',
+      description: 'Starts with one group and splits it, again and again.',
+      params: [{ key: 'n_clusters', label: 'Clusters (k)', kind: 'range', min: 2, max: 10, step: 1, default: 3 }],
     },
     {
       id: 'dbscan',

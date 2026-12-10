@@ -91,7 +91,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
   label: string
 }) {
   return (
-    <div role="tablist" aria-label={label} className="inline-flex rounded-lg bg-slate-100 p-1">
+    <div role="tablist" aria-label={label} className="inline-flex max-w-full flex-wrap rounded-lg bg-slate-100 p-1">
       {options.map((o) => (
         <button
           key={o.value}
