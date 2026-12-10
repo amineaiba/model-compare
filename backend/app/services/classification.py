@@ -1,6 +1,7 @@
 import time
 
 import numpy as np
+import pandas as pd
 from sklearn.metrics import accuracy_score, confusion_matrix, precision_recall_fscore_support
 from sklearn.model_selection import train_test_split
 from sklearn.naive_bayes import GaussianNB
@@ -35,6 +36,12 @@ def classify(req: ClassifyRequest) -> ClassifyResponse:
     classes, counts = np.unique(y, return_counts=True)
     if len(classes) < 2:
         raise DataError("The target column needs at least 2 classes.")
+    # A number column with many values is a measure, not a class (for example "sepal length").
+    if len(classes) > 20 and pd.to_numeric(pd.Series(y), errors="coerce").notna().all():
+        raise DataError(
+            f"'{req.dataset.target}' looks like a number column ({len(classes)} values). "
+            "Pick a column with classes as the target."
+        )
     if len(classes) > 50:
         raise DataError(
             f"The target has {len(classes)} classes. Pick a column with classes, not numbers."
