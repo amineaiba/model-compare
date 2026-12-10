@@ -158,15 +158,15 @@ Le *meilleur modèle* est celui qui a le plus grand F1. Le F1 tient compte des c
 - *Calinski-Harabasz* (plus grand = mieux) : rapport entre la variance entre les groupes et la variance dans les groupes.
 - *ARI* (Adjusted Rand Index, de 0 à 1 environ) : compare les groupes trouvés avec les vraies classes, quand elles existent. 1 veut dire un accord parfait, 0 un résultat aléatoire.
 
-Le *meilleur modèle* est choisi par la silhouette, car dans un vrai problème de clustering, les vraies classes sont inconnues. L'ARI sert seulement à vérifier ce choix sur nos jeux de test. Pour DBSCAN, les métriques internes sont calculées sans les points de bruit.
+Le *meilleur modèle* est choisi par la silhouette, car dans un vrai problème de clustering, les vraies classes sont inconnues. Un modèle qui met plus de la moitié des points dans le bruit ne peut pas gagner : sa silhouette est calculée sur trop peu de points. L'ARI sert seulement à vérifier ce choix sur nos jeux de test. Pour DBSCAN, les métriques internes sont calculées sans les points de bruit.
 
 = Interface
 
 L'écran est divisé en deux zones :
 - *à gauche* : le panneau de contrôle en trois étapes (1. données, 2. algorithmes avec leurs curseurs, 3. réglages) et le bouton « Compare » ;
-- *à droite* : les résultats. En haut, le meilleur modèle. En dessous, le tableau de comparaison, puis les graphiques.
+- *à droite* : les résultats. En haut, un classement des modèles : le gagnant, son score, et une barre par modèle. Juste en dessous, le tableau de toutes les métriques. Ensuite viennent les graphiques, puis un aperçu des données (« 150 rows · 4 features · 3 classes · 0 missing »).
 
-Un onglet en haut permet de passer de la classification au clustering.
+Un onglet en haut permet de passer de la classification au clustering. Chaque algorithme garde la même couleur partout (panneau, classement, graphiques).
 
 #fig("desktop-start.png", [Écran d'accueil : jeu Iris chargé, aperçu des données et histogramme par classe])
 
@@ -185,7 +185,7 @@ La page s'adapte aussi aux petits écrans (téléphone) : les panneaux passent l
   [Courbe d'elbow], [inertie et silhouette pour k = 1 à 10],
   [Dendrogramme], [AGNES, 30 dernières fusions],
   [Histogramme], [attribut au choix, coloré par classe ou cluster ; tailles des clusters],
-  [Tableaux de comparaison], [métriques + paramètres, meilleure valeur en gras],
+  [Tableaux de comparaison], [classement avec barres + tableau des métriques, meilleure valeur en gras],
   [Contrôles], [boutons, menus, curseurs, filtres (colonne cible, algorithmes)],
 )
 
@@ -210,7 +210,7 @@ Tous les résultats ci-dessous utilisent les paramètres par défaut de l'applic
   caption: [Résultats de classification (30 % de test). En orange : le meilleur modèle.],
 )
 
-#fig("cls-table.png", [Tableau de comparaison dans l'application (Iris)])
+#fig("cls-table.png", [Classement et tableau des métriques dans l'application (Iris)])
 
 #grid(columns: 2, gutter: 10pt,
   fig("cls-metrics.png", [Métriques par modèle (Iris)]),
@@ -274,7 +274,7 @@ Tous les résultats ci-dessous utilisent les paramètres par défaut de l'applic
 
 = Tests
 
-Le backend a 21 tests automatiques (pytest). Ils vérifient :
+Le backend a 22 tests automatiques (pytest). Ils vérifient :
 - chaque route de l'API et le format des erreurs (toujours `{"error": {"code", "message"}}`) ;
 - les 7 algorithmes et leurs métriques (dont K-Medoids et DIANA sur Iris) ;
 - l'import CSV (séparateur `;`, valeurs `?`) et ARFF ;
