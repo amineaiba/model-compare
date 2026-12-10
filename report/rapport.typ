@@ -166,7 +166,7 @@ L'écran est divisé en deux zones :
 - *à gauche* : le panneau de contrôle en trois étapes (1. données, 2. algorithmes avec leurs curseurs, 3. réglages) et le bouton « Compare » ;
 - *à droite* : les résultats. En haut, un classement des modèles : le gagnant, son score, et une barre par modèle. Juste en dessous, le tableau de toutes les métriques. Ensuite viennent les graphiques, puis un aperçu des données (« 150 rows · 4 features · 3 classes · 0 missing »).
 
-Un onglet en haut permet de passer de la classification au clustering. Chaque algorithme garde la même couleur partout (panneau, classement, graphiques).
+Un onglet en haut permet de passer de la classification au clustering. Chaque algorithme garde la même couleur partout (panneau, classement, graphiques). Un bouton dans la barre du haut passe en mode sombre ; par défaut, l'application suit le réglage du système.
 
 #fig("desktop-start.png", [Écran d'accueil : jeu Iris chargé, aperçu des données et histogramme par classe])
 
