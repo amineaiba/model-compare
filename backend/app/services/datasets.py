@@ -87,7 +87,8 @@ def parse_upload(filename: str, content: bytes) -> Dataset:
             # sep=None lets pandas detect ',' or ';'
             frame = pd.read_csv(io.StringIO(text), sep=None, engine="python", na_values=["?"])
     except Exception as exc:
-        raise DataError(f"Could not read the file: {exc}") from exc
+        reason = str(exc) or "the format is not valid CSV or ARFF"
+        raise DataError(f"Could not read the file: {reason}.") from exc
 
     frame = frame.dropna(how="all")
     if len(frame) < 10 or frame.shape[1] < 2:

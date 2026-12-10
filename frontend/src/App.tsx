@@ -232,7 +232,7 @@ export default function App() {
             >
               <span className="flex items-center gap-2">
                 {running && <Spinner />}
-                {running ? 'Running…' : `Compare ${chosen.length} model${chosen.length === 1 ? '' : 's'}`}
+                {running ? 'Running…' : chosen.length === 0 ? 'Pick an algorithm first' : `Compare ${chosen.length} model${chosen.length === 1 ? '' : 's'}`}
               </span>
               {!running && (
                 <svg aria-hidden="true" viewBox="0 0 20 20" className="size-4 fill-current">

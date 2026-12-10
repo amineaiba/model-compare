@@ -56,6 +56,22 @@ def test_classify_all_models(iris):
         assert sum(map(sum, r["confusion_matrix"])) == 45
 
 
+def test_classify_number_target_is_400(iris):
+    res = client.post(
+        "/api/classify",
+        json={"dataset": {**iris, "target": "sepal length (cm)"}, "algorithms": [{"name": "knn"}]},
+    )
+    assert res.status_code == 400
+    assert "number column" in res.json()["error"]["message"]
+
+
+def test_unreadable_upload_has_a_reason():
+    junk = bytes(range(256)) * 2
+    res = client.post("/api/datasets/upload", files={"file": ("x.arff", junk, "text/plain")})
+    assert res.status_code == 400
+    assert not res.json()["error"]["message"].endswith(": ")
+
+
 def test_classify_bad_param_is_400(iris):
     res = client.post(
         "/api/classify",
