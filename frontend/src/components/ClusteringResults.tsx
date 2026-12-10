@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ClusterResponse, ClusterResult, DendrogramResponse, ElbowPoint } from '../api'
 import { NOISE_COLOR, algoSpec, colorFor } from '../lib/algorithms'
+import { CHART_COLORS, useChartColors } from '../lib/theme'
 import { Chart } from './Chart'
 import { MetricTable, ResultsHero, type Column } from './common'
 import { Card, SectionLabel, Segmented, Spinner } from './ui'
@@ -15,7 +16,7 @@ const columns: Column<ClusterResult>[] = [
   { key: 'time', label: 'Time (ms)', value: (r) => r.train_ms, better: null, digits: 1 },
 ]
 
-function scatterTraces(data: ClusterResponse, result: ClusterResult, is3d: boolean) {
+function scatterTraces(data: ClusterResponse, result: ClusterResult, is3d: boolean, theme: (typeof CHART_COLORS)['light' | 'dark']) {
   const groups = [...new Set(result.labels)].sort((a, b) => a - b)
   const traces: Record<string, unknown>[] = groups.map((g) => {
     const idx = result.labels.flatMap((l, i) => (l === g ? [i] : []))
@@ -40,7 +41,7 @@ function scatterTraces(data: ClusterResponse, result: ClusterResult, is3d: boole
       x: c.map((p) => p[0]),
       y: c.map((p) => p[1]),
       ...(is3d ? { z: c.map((p) => p[2]) } : {}),
-      marker: { symbol: is3d ? 'diamond' : 'x', size: is3d ? 7 : 14, color: '#16181d', line: { width: 2, color: '#fff' } },
+      marker: { symbol: is3d ? 'diamond' : 'x', size: is3d ? 7 : 14, color: theme.mark, line: { width: 2, color: theme.markLine } },
       hovertemplate: `${result.name === 'kmedoids' ? 'Medoid' : 'Centroid'}<extra></extra>`,
     })
   }
@@ -55,6 +56,7 @@ export function ClusteringResults({ data, elbow, dendrogram, dendrogramLinkage }
 }) {
   const [shownId, setShownId] = useState(data.best ?? data.results[0].name)
   const [view, setView] = useState<'2d' | '3d'>('2d')
+  const colors = useChartColors()
   const shown = data.results.find((r) => r.name === shownId) ?? data.results[0]
   const has3d = data.points[0]?.length >= 3
   const hasAri = data.results.some((r) => r.ari !== null)
@@ -104,15 +106,15 @@ export function ClusteringResults({ data, elbow, dendrogram, dendrogramLinkage }
         <Chart
           label={`Scatter plot of the clusters found by ${algoSpec(shown.name).label}`}
           height={440}
-          data={scatterTraces(data, shown, is3d)}
+          data={scatterTraces(data, shown, is3d, colors)}
           layout={
             is3d
               ? {
                   margin: { l: 0, r: 0, t: 0, b: 0 },
                   scene: {
-                    xaxis: { title: { text: 'PC1' } },
-                    yaxis: { title: { text: 'PC2' } },
-                    zaxis: { title: { text: 'PC3' } },
+                    xaxis: { title: { text: 'PC1' }, gridcolor: colors.grid, zerolinecolor: colors.axis },
+                    yaxis: { title: { text: 'PC2' }, gridcolor: colors.grid, zerolinecolor: colors.axis },
+                    zaxis: { title: { text: 'PC3' }, gridcolor: colors.grid, zerolinecolor: colors.axis },
                   },
                   uirevision: 'keep',
                 }
@@ -133,7 +135,7 @@ export function ClusteringResults({ data, elbow, dendrogram, dendrogramLinkage }
                   name: 'Inertia',
                   x: elbow.map((p) => p.k),
                   y: elbow.map((p) => p.inertia),
-                  line: { color: '#4338ca', width: 2 },
+                  line: { color: colors.primary, width: 2 },
                   hovertemplate: 'k=%{x}<br>Inertia %{y:.1f}<extra></extra>',
                 },
                 {
@@ -143,7 +145,7 @@ export function ClusteringResults({ data, elbow, dendrogram, dendrogramLinkage }
                   x: elbow.filter((p) => p.silhouette !== null).map((p) => p.k),
                   y: elbow.filter((p) => p.silhouette !== null).map((p) => p.silhouette),
                   yaxis: 'y2',
-                  line: { color: '#b45309', width: 2, dash: 'dot' },
+                  line: { color: colors.best, width: 2, dash: 'dot' },
                   hovertemplate: 'k=%{x}<br>Silhouette %{y:.3f}<extra></extra>',
                 },
               ]}
@@ -168,7 +170,7 @@ export function ClusteringResults({ data, elbow, dendrogram, dendrogramLinkage }
                 mode: 'lines',
                 x: xs,
                 y: dendrogram.dcoord[i],
-                line: { color: '#4338ca', width: 1.5 },
+                line: { color: colors.primary, width: 1.5 },
                 hoverinfo: 'skip',
                 showlegend: false,
               }))}
@@ -202,6 +204,7 @@ export function ClusteringResults({ data, elbow, dendrogram, dendrogramLinkage }
               marker: { color: Object.keys(shown.sizes).map((k) => (k === '-1' ? NOISE_COLOR : colorFor(Number(k)))) },
               text: Object.values(shown.sizes),
               textposition: 'outside',
+              cliponaxis: false,
               hovertemplate: '%{x}: %{y} points<extra></extra>',
             },
           ]}

@@ -19,9 +19,34 @@
   --color-best: #b45309;
   --color-best-soft: #fdf6e7;
   --color-danger: #b91c1c;
+  --color-danger-soft: #fef2f2;
+  --color-on-primary: #ffffff;
+  /* Top bar: dark in both themes. */
+  --color-chrome: #16181d;
 
   --animate-grow: grow 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-rise: rise 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-ink: #ecebe6;
+  --color-ink-soft: #c5c3bc;
+  --color-muted: #9a9890;
+  --color-line: #2a2b30;
+  --color-line-strong: #3d3e44;
+  --color-surface: #1b1c20;
+  --color-canvas: #121316;
+  --color-sunk: #24252a;
+  --color-primary: #8b93f8;
+  --color-primary-hover: #a5acfa;
+  --color-primary-soft: #23254a;
+  --color-best: #f2a93b;
+  --color-best-soft: #2a2213;
+  --color-danger: #f87171;
+  --color-danger-soft: #2c1517;
+  --color-on-primary: #0d0e12;
+  --color-chrome: #0b0c0f;
 }
 
 @keyframes grow {
@@ -43,10 +68,10 @@ input[type='range'] {
   accent-color: var(--color-primary);
 }
 input[type='range']::-webkit-slider-thumb {
-  @apply size-4 appearance-none rounded-full border-2 border-white bg-primary shadow;
+  @apply size-4 appearance-none rounded-full border-2 border-surface bg-primary shadow;
 }
 input[type='range']::-moz-range-thumb {
-  @apply size-4 rounded-full border-2 border-white bg-primary shadow;
+  @apply size-4 rounded-full border-2 border-surface bg-primary shadow;
 }
 
 :focus-visible {

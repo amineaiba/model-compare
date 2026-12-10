@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ClassifyResponse, ClassifyResult } from '../api'
 import { algoSpec } from '../lib/algorithms'
+import { useChartColors } from '../lib/theme'
 import { Chart } from './Chart'
 import { MetricTable, ResultsHero, type Column } from './common'
 import { Card, SectionLabel, Segmented } from './ui'
@@ -19,6 +20,7 @@ const columns: Column<ClassifyResult>[] = [
 
 export function ClassificationResults({ data }: { data: ClassifyResponse }) {
   const [matrixFor, setMatrixFor] = useState(data.best)
+  const colors = useChartColors()
   const shown = data.results.find((r) => r.name === matrixFor) ?? data.results[0]
   // Zoom the bars on the useful range, so small gaps between models are visible.
   const lowest = Math.min(...data.results.flatMap((r) => METRICS.map((m) => r[m.key])))
@@ -72,7 +74,7 @@ export function ClassificationResults({ data }: { data: ClassifyResponse }) {
                 z: shown.confusion_matrix,
                 x: data.labels,
                 y: data.labels,
-                colorscale: [[0, '#f6f5f1'], [1, '#4338ca']],
+                colorscale: [[0, colors.heatLow], [1, colors.primary]],
                 showscale: false,
                 text: shown.confusion_matrix,
                 texttemplate: '%{text}',

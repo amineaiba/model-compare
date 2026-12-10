@@ -8,6 +8,7 @@ import { DataPreview } from './components/DataPreview'
 import { PendingHero } from './components/common'
 import { Card, ErrorBox, Range, Spinner } from './components/ui'
 import { ALGORITHMS, defaultParams, type Mode } from './lib/algorithms'
+import { setTheme, useTheme } from './lib/theme'
 
 const initialAlgos = () =>
   Object.fromEntries(
@@ -35,6 +36,7 @@ export default function App() {
   const [running, setRunning] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const runId = useRef(0)
+  const theme = useTheme()
 
   const clearResults = () => {
     runId.current++
@@ -116,7 +118,7 @@ export default function App() {
 
   return (
     <div className="min-h-dvh">
-      <header className="z-10 bg-ink text-white lg:sticky lg:top-0">
+      <header className="z-10 bg-chrome text-white lg:sticky lg:top-0">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 md:px-6">
           <div className="flex items-center gap-3">
             <img src="/favicon.svg" alt="" className="size-8" />
@@ -125,6 +127,7 @@ export default function App() {
               <p className="text-xs text-white/60">Same data, several models, one winner.</p>
             </div>
           </div>
+          <div className="flex items-center gap-2">
           <div role="tablist" aria-label="Task" className="flex rounded-lg bg-white/10 p-0.5">
             {([
               ['classification', 'Classification', 'supervised'],
@@ -136,19 +139,40 @@ export default function App() {
                 aria-selected={mode === value}
                 onClick={() => switchMode(value)}
                 className={`min-h-10 cursor-pointer rounded-md px-3.5 text-left transition-colors duration-200 ${
-                  mode === value ? 'bg-white text-ink' : 'text-white/70 hover:bg-white/10 hover:text-white'
+                  mode === value ? 'bg-white text-[#16181d]' : 'text-white/70 hover:bg-white/10 hover:text-white'
                 }`}
               >
                 <span className="block text-[13px] font-semibold leading-tight">{label}</span>
-                <span className={`block font-mono text-[10px] leading-tight ${mode === value ? 'text-muted' : 'text-white/50'}`}>{hint}</span>
+                <span className={`block font-mono text-[10px] leading-tight ${mode === value ? 'text-[#6b6f76]' : 'text-white/50'}`}>{hint}</span>
               </button>
             ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+            className="grid size-11 cursor-pointer place-items-center rounded-lg text-white/70 transition-colors duration-200 hover:bg-white/10 hover:text-white"
+          >
+            {theme === 'dark' ? (
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+              </svg>
+            ) : (
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+                <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
+              </svg>
+            )}
+          </button>
           </div>
         </div>
       </header>
 
       <main className="mx-auto grid max-w-[1440px] gap-5 px-4 py-5 md:px-6 lg:grid-cols-[340px_minmax(0,1fr)]">
-        <aside className="space-y-4 lg:sticky lg:top-[80px] lg:max-h-[calc(100dvh-96px)] lg:overflow-y-auto lg:pb-2">
+        <aside className="flex flex-col gap-3 lg:sticky lg:top-[88px] lg:max-h-[calc(100dvh-104px)]">
+          {/* The panels scroll; the Compare button sits under them and never covers a setting. */}
+          <div className="space-y-4 lg:-mr-2 lg:min-h-0 lg:overflow-y-auto lg:pr-2">
           <DataPanel
             mode={mode}
             builtins={builtins}
@@ -179,13 +203,14 @@ export default function App() {
               </label>
             </div>
           </Card>
+          </div>
 
-          <div className="sticky bottom-0 bg-gradient-to-t from-canvas from-70% pb-1 pt-4">
+          <div className="shrink-0">
             <button
               type="button"
               onClick={run}
               disabled={!canRun}
-              className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] bg-primary px-5 text-sm font-semibold text-white shadow-[0_6px_16px_-6px_rgba(67,56,202,0.6)] transition-colors duration-200 hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-line-strong disabled:shadow-none"
+              className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] bg-primary px-5 text-sm font-semibold text-on-primary shadow-[0_6px_16px_-6px_rgba(67,56,202,0.6)] transition-colors duration-200 hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-line-strong disabled:shadow-none"
             >
               <span className="flex items-center gap-2">
                 {running && <Spinner />}
