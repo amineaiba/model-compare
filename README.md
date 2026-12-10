@@ -4,8 +4,8 @@ A simple app to compare machine learning models (classification and clustering) 
 
 ## Features
 - Load a built-in dataset (Iris, Wine, Breast cancer, Moons) or upload a CSV or ARFF file
-- **Classification**: KNN, Decision Tree, Naive Bayes. Metrics: accuracy, precision, recall, F1, confusion matrix
-- **Clustering**: K-Means, AGNES (hierarchical), DBSCAN. Metrics: silhouette, Davies-Bouldin, Calinski-Harabasz, ARI
+- **Classification**: KNN, Naive Bayes. Metrics: accuracy, precision, recall, F1, confusion matrix
+- **Clustering**: K-Means, K-Medoids, AGNES, DIANA, DBSCAN. Metrics: silhouette, Davies-Bouldin, Calinski-Harabasz, ARI
 - Charts: 2D/3D scatter with centroids, elbow curve, dendrogram, histograms
 - The best model is shown at the top, and a table compares all of them
 

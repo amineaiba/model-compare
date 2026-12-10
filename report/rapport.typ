@@ -46,8 +46,10 @@ L'objectif de ce projet est de construire une interface graphique qui compare pl
 - indique le meilleur modèle.
 
 L'application couvre les deux familles vues en cours :
-- *apprentissage supervisé (classification)* : KNN, arbre de décision, Naive Bayes ;
-- *apprentissage non supervisé (clustering)* : K-Means, AGNES, DBSCAN.
+- *apprentissage supervisé (classification)* : KNN (TP5) et Naive Bayes (TP6) ;
+- *apprentissage non supervisé (clustering)* : K-Means, K-Medoids (TP2), AGNES, DIANA et DBSCAN (TP3).
+
+Le sujet demande tous les algorithmes de clustering vus en TP et deux algorithmes de classification parmi ceux des TP5 à TP7. Nous avons choisi KNN et Naive Bayes.
 
 = Architecture
 
@@ -76,7 +78,8 @@ Le frontend envoie les données et les paramètres au backend en JSON. Le backen
 ```
 model-compare/
 ├── backend/            FastAPI + scikit-learn
-│   ├── app/services/   datasets.py, classification.py, clustering.py
+│   ├── app/services/   datasets.py, classification.py, clustering.py,
+│   │                   medoids_diana.py (K-Medoids et DIANA)
 │   └── tests/          tests automatiques (pytest)
 ├── frontend/           React + Vite + Tailwind + Plotly
 │   └── src/components/ panneaux, tableaux et graphiques
@@ -117,7 +120,6 @@ Avant l'entraînement, le backend applique ces étapes :
   columns: (auto, 1fr, auto),
   [Algorithme], [Principe], [Paramètres],
   [KNN], [Un point reçoit la classe la plus fréquente parmi ses _k_ plus proches voisins.], [_k_ (1–25), poids],
-  [Arbre de décision], [Découpe les données avec des règles simples (oui/non) sur les attributs.], [profondeur max, critère (gini, entropie)],
   [Naive Bayes], [Applique le théorème de Bayes en supposant les attributs indépendants (lois gaussiennes).], [aucun],
 )
 
@@ -129,11 +131,13 @@ Les données sont séparées en un ensemble d'entraînement et un ensemble de te
   columns: (auto, 1fr, auto),
   [Algorithme], [Principe], [Paramètres],
   [K-Means], [Place _k_ centres, puis les déplace jusqu'à ce que chaque point soit proche de son centre.], [_k_ (2–10)],
+  [K-Medoids], [Comme K-Means, mais chaque centre est un vrai point des données (le médoïde) : le point dont la somme des distances aux autres membres du groupe est minimale.], [_k_ (2–10)],
   [AGNES], [Clustering hiérarchique ascendant : chaque point est un groupe, puis on fusionne les deux groupes les plus proches, encore et encore.], [_k_, lien (ward, complet, moyen, simple)],
+  [DIANA], [Clustering hiérarchique descendant : un seul groupe au départ, puis on coupe le groupe le plus large (plus grand diamètre) en deux, jusqu'à avoir _k_ groupes.], [_k_ (2–10)],
   [DBSCAN], [Cherche les zones denses. Un point isolé devient du bruit.], [rayon _eps_, nombre min de points],
 )
 
-Nous n'avons pas gardé DIANA (hiérarchique descendant), car scikit-learn ne le propose pas. AGNES suffit pour montrer le clustering hiérarchique et le dendrogramme.
+scikit-learn ne propose ni K-Medoids ni DIANA. Nous les avons donc écrits nous-mêmes avec NumPy, en reprenant le code des TP2 et TP3 (fichier `medoids_diana.py`). K-Medoids utilise une initialisation _k-medoids++_ et garde le meilleur de 10 essais. DIANA commence chaque coupe par le point le plus éloigné en moyenne (le groupe « dissident »), puis y ajoute les points plus proches de ce groupe que du reste.
 
 = Métriques d'évaluation
 
@@ -196,14 +200,11 @@ Tous les résultats ci-dessous utilisent les paramètres par défaut de l'applic
     columns: (auto, auto, auto, auto, auto, auto),
     align: (left, left, right, right, right, right),
     [Jeu], [Modèle], [Accuracy], [Précision], [Rappel], [F1],
-    table.cell(rowspan: 3)[Iris], [KNN (k=5)], [0,911], [0,930], [0,911], [0,910],
-    [Arbre (prof. 5)], best[0,933], best[0,944], best[0,933], best[0,933],
-    [Naive Bayes], [0,911], [0,916], [0,911], [0,911],
-    table.cell(rowspan: 3)[Wine], [KNN (k=5)], [0,944], [0,944], [0,952], [0,944],
-    [Arbre (prof. 5)], [0,963], [0,971], [0,959], [0,964],
+    table.cell(rowspan: 2)[Iris], [KNN (k=5)], [0,911], [0,930], [0,911], [0,910],
+    [Naive Bayes], best[0,911], best[0,916], best[0,911], best[0,911],
+    table.cell(rowspan: 2)[Wine], [KNN (k=5)], [0,944], [0,944], [0,952], [0,944],
     [Naive Bayes], best[1,000], best[1,000], best[1,000], best[1,000],
-    table.cell(rowspan: 3)[Breast cancer], [KNN (k=5)], best[0,965], best[0,973], best[0,953], best[0,962],
-    [Arbre (prof. 5)], [0,906], [0,922], [0,881], [0,896],
+    table.cell(rowspan: 2)[Breast cancer], [KNN (k=5)], best[0,965], best[0,973], best[0,953], best[0,962],
     [Naive Bayes], [0,936], [0,939], [0,923], [0,930],
   ),
   caption: [Résultats de classification (30 % de test). En orange : le meilleur modèle.],
@@ -213,14 +214,14 @@ Tous les résultats ci-dessous utilisent les paramètres par défaut de l'applic
 
 #grid(columns: 2, gutter: 10pt,
   fig("cls-metrics.png", [Métriques par modèle (Iris)]),
-  fig("cls-confusion.png", [Matrice de confusion de l'arbre (Iris)]),
+  fig("cls-confusion.png", [Matrice de confusion du meilleur modèle (Iris)]),
 )
 
 *Analyse :*
-- *Aucun modèle ne gagne partout.* L'arbre gagne sur Iris, Naive Bayes sur Wine et KNN sur Breast cancer. C'est la raison d'être de l'application : il faut tester plusieurs modèles sur chaque jeu.
+- *Aucun modèle ne gagne partout.* Naive Bayes gagne sur Wine, KNN sur Breast cancer. Sur Iris, les deux ont la même accuracy (0,911) et Naive Bayes gagne de très peu au F1 : c'est presque une égalité. C'est la raison d'être de l'application : il faut tester plusieurs modèles sur chaque jeu.
 - *Wine et Naive Bayes :* les 13 mesures chimiques suivent à peu près des lois normales et sont peu liées entre elles. L'hypothèse de Naive Bayes est donc presque vraie, d'où 100 % sur le test.
-- *Breast cancer et KNN :* avec 30 attributs normalisés, les tumeurs d'une même classe sont proches dans l'espace. KNN en profite. L'arbre, lui, découpe un attribut à la fois et fait plus d'erreurs.
-- *Iris :* les erreurs viennent toutes de la confusion entre _versicolor_ et _virginica_ (3 erreurs). _Setosa_ est toujours bien classée, car elle est bien séparée des deux autres.
+- *Breast cancer et KNN :* avec 30 attributs normalisés, les tumeurs d'une même classe sont proches dans l'espace. KNN en profite. Naive Bayes, lui, suppose les attributs indépendants, alors que beaucoup de ces mesures sont liées (rayon, périmètre, aire).
+- *Iris :* les erreurs viennent toutes de la confusion entre _versicolor_ et _virginica_ (4 erreurs pour chaque modèle). _Setosa_ est toujours bien classée, car elle est bien séparée des deux autres.
 - Les écarts sont parfois petits (2 %). Avec un ensemble de test de 45 lignes (Iris), une seule erreur change l'accuracy de 2,2 %. Il faut donc rester prudent dans les conclusions.
 
 == Clustering
@@ -230,14 +231,20 @@ Tous les résultats ci-dessous utilisent les paramètres par défaut de l'applic
     columns: (auto, auto, auto, auto, auto, auto, auto, auto),
     align: (left, left, right, right, right, right, right, right),
     [Jeu], [Modèle], [Clusters], [Bruit], [Silh. ↑], [DB ↓], [CH ↑], [ARI ↑],
-    table.cell(rowspan: 3)[Iris], [K-Means (k=3)], [3], [0], [0,480], [0,789], [157,4], [0,433],
-    [AGNES (k=3, ward)], [3], [0], [0,447], [0,803], [222,7], best[0,615],
+    table.cell(rowspan: 5)[Iris], [K-Means (k=3)], [3], [0], [0,480], [0,789], [157,4], [0,433],
+    [K-Medoids (k=3)], [3], [0], [0,451], [0,832], [238,5], best[0,676],
+    [AGNES (k=3, ward)], [3], [0], [0,447], [0,803], [222,7], [0,615],
+    [DIANA (k=3)], [3], [0], [0,463], [0,832], [241,4], [0,592],
     [DBSCAN (eps=0,9)], [2], [4], best[0,598], best[0,569], best[277,7], [0,552],
-    table.cell(rowspan: 3)[Wine], [K-Means (k=3)], [3], [0], [0,285], [1,389], best[70,9], best[0,897],
+    table.cell(rowspan: 5)[Wine], [K-Means (k=3)], [3], [0], [0,285], [1,389], best[70,9], best[0,897],
+    [K-Medoids (k=3)], [3], [0], [0,268], [1,425], [67,1], [0,741],
     [AGNES (k=3, ward)], [3], [0], [0,277], [1,419], [67,6], [0,790],
+    [DIANA (k=3)], [3], [0], [0,225], [1,541], [57,3], [0,556],
     [DBSCAN (eps=2,3)], [2], [42], best[0,331], best[1,182], [70,5], [0,384],
-    table.cell(rowspan: 3)[Moons], [K-Means (k=2)], [2], [0], best[0,491], best[0,812], best[412,6], [0,443],
+    table.cell(rowspan: 5)[Moons], [K-Means (k=2)], [2], [0], [0,491], [0,812], best[412,6], [0,443],
+    [K-Medoids (k=2)], [2], [0], [0,491], [0,812], [408,8], [0,507],
     [AGNES (k=2, ward)], [2], [0], [0,457], [0,853], [342,1], [0,650],
+    [DIANA (k=2)], [2], [0], best[0,492], best[0,811], [412,4], [0,470],
     [DBSCAN (eps=0,3)], [2], [1], [0,383], [1,026], [255,7], best[0,993],
   ),
   caption: [Résultats de clustering. Silh. = silhouette, DB = Davies-Bouldin, CH = Calinski-Harabasz.],
@@ -248,8 +255,12 @@ Tous les résultats ci-dessous utilisent les paramètres par défaut de l'applic
   fig("clu-scatter-dbscan.png", [DBSCAN sur Moons : retrouve les deux lunes]),
 )
 
+#fig("clu-scatter-kmedoids.png", [K-Medoids (k=3) sur Moons : les croix sont les médoïdes, de vrais points des données], width: 70%)
+
 *Analyse :*
-- *Moons montre la limite des métriques internes.* K-Means a la meilleure silhouette (0,491), mais il coupe chaque lune en morceaux (ARI = 0,443). DBSCAN retrouve presque exactement les deux lunes (ARI = 0,993), mais il a la plus mauvaise silhouette. La silhouette favorise les groupes ronds et compacts, alors que les lunes sont allongées. DBSCAN, lui, suit la densité et peut trouver des formes quelconques.
+- *Moons montre la limite des métriques internes.* K-Means, K-Medoids et DIANA ont presque la même silhouette (environ 0,49), mais ils coupent tous les lunes avec une ligne droite (ARI entre 0,44 et 0,51). DBSCAN retrouve presque exactement les deux lunes (ARI = 0,993), mais il a la plus mauvaise silhouette. La silhouette favorise les groupes ronds et compacts, alors que les lunes sont allongées. DBSCAN, lui, suit la densité et peut trouver des formes quelconques.
+- *K-Means contre K-Medoids :* sur Iris, K-Medoids retrouve mieux les espèces (ARI 0,676 contre 0,433). Sur Wine, c'est l'inverse. Le médoïde est un vrai point, donc il est moins sensible aux valeurs extrêmes, mais il est plus lent ($O(n^2)$ distances).
+- *AGNES contre DIANA :* les deux sont hiérarchiques, mais en sens inverse. Sur nos jeux, AGNES (ward) donne un meilleur ARI que DIANA. DIANA prend ses décisions de haut en bas : une mauvaise première coupe ne peut plus être corrigée.
 - *Wine :* K-Means retrouve bien les 3 cépages (ARI = 0,897). DBSCAN a une meilleure silhouette, mais seulement parce qu'il met 42 points (24 %) dans le bruit, et ces points ne comptent pas dans le score. Il faut donc toujours regarder la colonne « Bruit » avec la silhouette.
 - *Iris :* la silhouette préfère 2 groupes. En effet, _versicolor_ et _virginica_ se chevauchent, donc les données forment surtout 2 « nuages ». La courbe d'elbow le montre aussi : la silhouette est maximale à k = 2 (0,582).
 - *Paramètres de DBSCAN :* le bon _eps_ dépend du nombre d'attributs. Sur Moons (2 attributs), eps = 0,3 marche bien. Sur Wine (13 attributs), les distances sont plus grandes et il faut eps ≈ 2,3. Avec eps = 0,3, tous les points de Wine deviennent du bruit.
@@ -263,9 +274,9 @@ Tous les résultats ci-dessous utilisent les paramètres par défaut de l'applic
 
 = Tests
 
-Le backend a 19 tests automatiques (pytest). Ils vérifient :
+Le backend a 21 tests automatiques (pytest). Ils vérifient :
 - chaque route de l'API et le format des erreurs (toujours `{"error": {"code", "message"}}`) ;
-- les 6 algorithmes et leurs métriques ;
+- les 7 algorithmes et leurs métriques (dont K-Medoids et DIANA sur Iris) ;
 - l'import CSV (séparateur `;`, valeurs `?`) et ARFF ;
 - l'encodage one-hot des colonnes texte ;
 - les cas limites : paramètre invalide, algorithme inconnu, un seul cluster, données trop petites.
@@ -274,13 +285,13 @@ L'interface a été testée dans un navigateur sur ordinateur (1280×800) et sur
 
 = Conclusion
 
-Nous avons réalisé une application web qui compare trois algorithmes de classification et trois algorithmes de clustering sur les mêmes données, avec des tableaux, des graphiques et le choix automatique du meilleur modèle.
+Nous avons réalisé une application web qui compare deux algorithmes de classification et cinq algorithmes de clustering sur les mêmes données, avec des tableaux, des graphiques et le choix automatique du meilleur modèle.
 
 Les résultats montrent deux idées importantes :
 + *aucun algorithme n'est le meilleur partout* : le bon choix dépend des données ;
 + *une seule métrique ne suffit pas*, surtout en clustering : la silhouette peut préférer un mauvais découpage (Moons) ou être trompée par le bruit (DBSCAN sur Wine).
 
-Pistes d'amélioration : validation croisée (k-fold) pour des scores plus stables, recherche automatique des meilleurs paramètres, et d'autres algorithmes (SVM, forêts aléatoires, DIANA).
+Pistes d'amélioration : validation croisée (k-fold) pour des scores plus stables, recherche automatique des meilleurs paramètres, et d'autres algorithmes (arbres de décision C4.5/CART, SVM, forêts aléatoires).
 
 = Annexe : lancer l'application
 
